@@ -24,6 +24,13 @@ const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false; controls.enableZoom = false; controls.enableDamping = true;
 controls.minPolarAngle = 0.5; controls.maxPolarAngle = 1.5; // above the road, never under it
 
+let radius = 0;
+/** Distance that fits the whole car in the narrower of the two view angles, keeping the angle the user turned it to. */
+function fit() {
+  if (!radius) return;
+  const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * camera.aspect);
+  camera.position.setLength(radius / Math.sin(Math.min(v, h)) * 0.82);
+}
 const wheels = []; // [node, sign so every wheel rolls forward]
 let dirty = true, ready = false;
 controls.addEventListener('change', () => { dirty = true; });
@@ -42,8 +49,9 @@ new GLTFLoader().load('tsuru.glb', (g) => {
   });
   scene.add(car);
   // a front three-quarter view that fits the whole car
-  const r = s.length() / 2;
-  camera.position.set(0.75, 0.32, 0.9).normalize().multiplyScalar(r / Math.sin(THREE.MathUtils.degToRad(14)) * 0.8);
+  radius = s.length() / 2;
+  camera.position.set(0.75, 0.32, 0.9);
+  fit();
   controls.target.set(0, -s.y * 0.08, 0); controls.update();
   ready = true; dirty = true;
   document.body.classList.add('car3d');
@@ -52,7 +60,7 @@ new GLTFLoader().load('tsuru.glb', (g) => {
 new ResizeObserver(() => {
   const w = box.clientWidth, h = box.clientHeight;
   if (!w || !h) return;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fit(); dirty = true;
 }).observe(box);
 
 let last = performance.now();
