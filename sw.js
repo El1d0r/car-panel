@@ -1,8 +1,10 @@
 // Network first, so an update shows at once; the cached copy is used only without signal.
 // APIs (Spotify, iTunes, Open-Meteo) are other origins and always go to the network.
-const CACHE = 'car-panel-v3';
+const CACHE = 'car-panel-v4';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
-  'fonts/Barlow-400.woff2', 'fonts/Barlow-600.woff2', 'fonts/Barlow-800.woff2', 'fonts/BarlowCondensed-300.woff2', 'fonts/BarlowCondensed-700.woff2'];
+  'fonts/Barlow-400.woff2', 'fonts/Barlow-600.woff2', 'fonts/Barlow-800.woff2', 'fonts/BarlowCondensed-300.woff2', 'fonts/BarlowCondensed-700.woff2',
+  'car3d.js', 'tsuru.glb', 'vendor/three/build/three.module.min.js', 'vendor/three/examples/jsm/loaders/GLTFLoader.js',
+  'vendor/three/examples/jsm/controls/OrbitControls.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js', 'vendor/three/examples/jsm/environments/RoomEnvironment.js'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(

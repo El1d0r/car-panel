@@ -7,6 +7,7 @@
 <title>Panel Carro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 <style>
   @font-face { font-family: Barlow; font-weight: 400; src: url(fonts/Barlow-400.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: Barlow; font-weight: 600; src: url(fonts/Barlow-600.woff2) format("woff2"); font-display: swap; }
@@ -90,6 +91,8 @@
   #speed small { font: 400 3.7vh Barlow, sans-serif; color: var(--muted); margin-left: .6vh; }
   #car { width: 100%; flex: 1; min-height: 0; display: grid; place-items: end center; position: relative; }
   #car svg { width: 100%; max-height: 100%; }
+  #car3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  body.car3d #car svg { display: none; }
   .wheel { transform-box: fill-box; transform-origin: center; }
   body.moving .wheel { animation: spin .5s linear infinite; }
   .road { stroke-dasharray: 22 18; }
@@ -162,7 +165,7 @@
     </nav>
     <div id="speed"><span id="kmh">--</span><small>km/h</small></div>
     <div id="car" aria-hidden="true">
-      <!-- placeholder until the real car's picture is added -->
+      <!-- drawn silhouette: shown only until the 3D Tsuru (car3d.js) loads -->
       <svg viewBox="0 0 400 150">
         <line class="road" x1="0" y1="146" x2="400" y2="146" stroke="#a855f7" stroke-opacity=".45" stroke-width="2"/>
         <path d="M30 105 L40 80 Q50 70 80 66 L130 62 Q160 35 200 32 L260 32 Q290 34 315 60 L355 68 Q375 72 378 92 L380 105 Z" fill="#14111a" stroke="#a855f7" stroke-width="2.5"/>
@@ -345,6 +348,7 @@ async function weather() {
 }
 function onFix(c) {
   fix = c; document.body.classList.add('fix');
+  window.carSpeed = c.speed > 0.5 ? c.speed : 0; // GPS jitter while parked must not roll the wheels
   const kmh = c.speed == null ? null : Math.round(c.speed * 3.6);
   $('kmh').textContent = kmh == null ? '--' : kmh;
   document.body.classList.toggle('moving', kmh > 3);
@@ -368,5 +372,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 if (app) window.onNowPlaying(JSON.parse(window.CarPanel.nowPlaying() || '{}'));
 else finishLogin().catch(() => {}).then(() => { poll(); setInterval(poll, 3000); });
 </script>
+<script type="module" src="car3d.js"></script>
 </body>
 </html>
