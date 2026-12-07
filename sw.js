@@ -11,6 +11,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin || e.request.method !== 'GET') return;
   const key = url.pathname.endsWith('/') ? './' : e.request; // ignore ?code=… on the login return
   e.respondWith(caches.open(CACHE).then((c) =>
-    fetch(e.request, { cache: 'no-cache' }).then((r) => { // revalidate: skip the 10-minute HTTP cache if (r.ok) c.put(key, r.clone()); return r; })
+    // no-cache: revalidate instead of using GitHub Pages' 10-minute HTTP cache
+    fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) c.put(key, r.clone()); return r; })
       .catch(() => c.match(key, { ignoreSearch: true }))));
 });
