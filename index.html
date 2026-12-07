@@ -8,165 +8,268 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
-  :root { --acc: #a855f7; --dim: #8a8f98; --card: #0e0e12; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #000; color: #f1f1f4; font-family: Roboto, "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent; }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  @font-face { font-family: Barlow; font-weight: 400; src: url(fonts/Barlow-400.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Barlow; font-weight: 600; src: url(fonts/Barlow-600.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Barlow; font-weight: 800; src: url(fonts/Barlow-800.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 300; src: url(fonts/BarlowCondensed-300.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/BarlowCondensed-700.woff2) format("woff2"); font-display: swap; }
 
-  /* Full screen: apps | now playing | car, cards below.  Half screen (next to Maps): apps | now / car / cards. */
-  body { display: grid; gap: 2.5vmin; padding: 3vmin;
-    grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "apps now car" "apps cards cards"; }
-  @media (max-aspect-ratio: 3/2) {
-    body { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
-      grid-template-areas: "apps now" "apps car" "apps cards"; }
-    .wide { display: none !important; }
-    #stage { width: 30vmin !important; height: 30vmin !important; }
-    #title { font-size: 5.5vmin !important; -webkit-line-clamp: 1 !important; }
+  :root {
+    --black: #000000; --violet: #a855f7; --ink: #f3eefb; --muted: #8c859a; --surface: #1e1a26; --tail: #ff3b5c;
+    /* full screen (915x412): the disc is 110% of the height and half of it hides past the left edge */
+    --disc: 110vh; --tuck: 38vh; --gap: 4vh;
+    color-scheme: dark;
   }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--black); color: var(--ink); overflow: hidden;
+    font: 400 16px/1.25 Barlow, Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
 
-  /* ---------- app bar ---------- */
-  #apps { grid-area: apps; display: flex; flex-direction: column; justify-content: center; gap: 3vmin; padding: 2vmin 1.2vmin; border-radius: 4vmin; background: var(--card); }
-  #apps button { width: 13vmin; height: 13vmin; border-radius: 3.5vmin; display: grid; place-items: center; background: #ffffff10; transition: transform .12s; }
-  #apps button:active { transform: scale(.88); }
-  #apps svg { width: 60%; height: 60%; }
-  body.web #apps { display: none; } /* only the Android app can open other apps */
+  body { display: flex; gap: 5vh; padding: var(--gap) var(--gap) var(--gap) calc(var(--disc) - var(--tuck) + var(--gap)); }
 
-  /* ---------- now playing ---------- */
-  #now { grid-area: now; display: flex; align-items: center; gap: 3vmin; min-width: 0; }
-  #info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1.6vmin; }
-  #badge { align-self: flex-start; white-space: nowrap; padding: .5vmin 2vmin; border-radius: 3vmin; font: 700 2.8vmin ui-monospace, monospace; letter-spacing: .15em; color: #000; background: var(--acc); box-shadow: 0 0 3vmin var(--acc); }
-  #title { font-size: 6.5vmin; font-weight: 800; line-height: 1.05; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #artist { font-size: 4.2vmin; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #bar { height: 1vmin; border-radius: 1vmin; background: #ffffff1c; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 0; background: var(--acc); box-shadow: 0 0 2vmin var(--acc); transition: width 1s linear; }
-  #ctl { display: flex; gap: 3vmin; align-items: center; }
-  #ctl button { flex: none; width: 13vmin; height: 13vmin; border-radius: 50%; background: #ffffff12; display: grid; place-items: center; transition: transform .12s; }
-  #ctl button:active { transform: scale(.9); }
-  #ctl #pp { width: 17vmin; height: 17vmin; background: var(--acc); box-shadow: 0 0 4vmin #a855f780; }
-  #ctl svg { width: 45%; height: 45%; fill: currentColor; }
-  #login { display: none; padding: 2.5vmin 4vmin; border-radius: 5vmin; background: #1db954; color: #000; font-weight: 800; font-size: 4vmin; align-self: flex-start; }
-  body.nologin #login { display: block; } body.nologin #ctl, body.nologin #bar { display: none; }
-
-  /* ---------- disc (vinyl <=1979, cassette 1980-1999, CD 2000+) ---------- */
-  #stage { position: relative; flex: none; width: 46vmin; height: 46vmin; }
-  .medium { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.85) rotate(-8deg); transition: opacity .6s, transform .6s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
-  .medium.on { opacity: 1; transform: none; }
+  /* ---------- the disc: the one loud thing ---------- */
+  #stage { position: fixed; width: var(--disc); height: var(--disc); left: calc(-1 * var(--tuck)); top: 50%; margin-top: calc(var(--disc) / -2); }
+  .medium { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  .medium.on { opacity: 1; }
+  #stage.swap { animation: swap .7s cubic-bezier(.3,.7,.2,1); }
+  @keyframes swap { 0% { transform: translateX(-30%) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
   .spin { animation: spin var(--rpm, 1.8s) linear infinite; animation-play-state: paused; }
   body.playing .spin { animation-play-state: running; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .cover { background: #222 center/cover no-repeat; }
-  .vinyl { width: 94%; height: 94%; border-radius: 50%; --rpm: 1.8s; position: relative;
-    background: radial-gradient(circle, transparent 31%, #0b0b0b 31.5%), repeating-radial-gradient(circle, #111 0 1px, #1c1c1c 1.6px 2.4px); box-shadow: 0 0 0 2px #000, 0 1.5vmin 4vmin #000a; }
-  .vinyl::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 8%, #ffffff22 12%, transparent 18% 58%, #ffffff18 62%, transparent 68%); }
-  .vinyl .label { position: absolute; inset: 33%; border-radius: 50%; border: .5vmin solid var(--acc); }
-  .vinyl .label::after { content: ""; position: absolute; inset: 44%; border-radius: 50%; background: #000; }
-  .arm { position: absolute; right: 1%; top: 0; width: 8%; height: 60%; transform-origin: 50% 8%; transform: rotate(-28deg); transition: transform 1s ease; z-index: 2; }
-  body.playing .arm { transform: rotate(-4deg); }
-  .arm::before { content: ""; position: absolute; left: 50%; top: 0; width: 15%; aspect-ratio: 1; min-width: 3vmin; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(#ddd, #777); }
-  .arm::after { content: ""; position: absolute; left: 50%; top: 1.5vmin; width: .6vmin; height: 100%; margin-left: -.3vmin; background: linear-gradient(#ccc, #888); border-radius: 1vmin; }
-  .cassette { width: 100%; height: 64%; border-radius: 2vmin; background: linear-gradient(160deg, #2a2a33, #15151b); box-shadow: inset 0 0 0 .4vmin #3a3a46, 0 1.5vmin 4vmin #000a; position: relative; }
-  .cassette .sticker { position: absolute; left: 6%; right: 6%; top: 8%; height: 62%; border-radius: 1.2vmin; background: linear-gradient(#f3eee2 0 22%, var(--acc) 22% 30%, #f3eee2 30%); }
-  .cassette .title { position: absolute; left: 4%; right: 4%; top: 3%; font: 600 3.4vmin "Comic Sans MS", "Segoe Print", cursive; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cassette .window { position: absolute; left: 22%; right: 22%; top: 38%; height: 26%; border-radius: 6vmin; background: #0d0d10cc; }
-  .reel { position: absolute; top: 50%; width: 34%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%; --rpm: 1.2s; }
+  .cover { background: var(--surface) center/cover no-repeat; }
+  .vinyl { width: 96%; height: 96%; border-radius: 50%; --rpm: 1.8s; position: relative;
+    background: radial-gradient(circle, transparent 31%, #050505 31.5%), repeating-radial-gradient(circle, #0c0c0c 0 1px, #191919 1.6px 2.4px); }
+  .vinyl::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 8%, #ffffff1f 12%, transparent 18% 58%, #ffffff16 62%, transparent 68%); }
+  .vinyl .label { position: absolute; inset: 33%; border-radius: 50%; box-shadow: 0 0 0 .8vh var(--violet); }
+  .vinyl .label::after { content: ""; position: absolute; inset: 45%; border-radius: 50%; background: #000; }
+  .arm { position: absolute; right: 2%; top: 2%; width: 7%; height: 58%; transform-origin: 50% 6%; transform: rotate(-30deg); transition: transform 1.2s ease; }
+  body.playing .arm { transform: rotate(-6deg); }
+  .arm::before { content: ""; position: absolute; left: 50%; top: 0; width: 90%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(#d6d3dc, #6b6873); }
+  .arm::after { content: ""; position: absolute; left: 50%; top: 4%; width: 10%; height: 96%; transform: translateX(-50%); background: linear-gradient(#cfcbd6, #7d7986); border-radius: 1vh; }
+  #m-cassette { place-items: center end; }
+  .cassette { width: 66%; aspect-ratio: 1.58; border-radius: 3vh; background: linear-gradient(160deg, #26222f, #121018); box-shadow: inset 0 0 0 .5vh #37323f; position: relative; }
+  .cassette .sticker { position: absolute; left: 6%; right: 6%; top: 8%; height: 62%; border-radius: 1.6vh; background: linear-gradient(#f1ece0 0 24%, var(--violet) 24% 31%, #f1ece0 31%); }
+  .cassette .title { position: absolute; left: 6%; right: 6%; top: 4%; font: 600 4.6vh "Segoe Print", "Comic Sans MS", cursive; color: #2a2433; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cassette .window { position: absolute; left: 20%; right: 20%; top: 40%; height: 26%; border-radius: 8vh; background: #0b0910; }
+  .reel { position: absolute; top: 50%; width: 34%; aspect-ratio: 1; transform: translateY(-50%); --rpm: 1.3s; }
   .reel.l { left: 8%; } .reel.r { right: 8%; }
-  .reel .tape { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: #3b2a1e; transform: translate(-50%, -50%); transition: width 1s, height 1s; }
-  .reel .hub { position: absolute; inset: 30%; border-radius: 50%; background: repeating-conic-gradient(#eee 0 12deg, transparent 12deg 60deg); box-shadow: 0 0 0 .4vmin #eee inset; }
-  .cassette .bottom { position: absolute; left: 22%; right: 22%; bottom: 0; height: 18%; background: #22222a; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
-  .cd { width: 94%; height: 94%; border-radius: 50%; position: relative; --rpm: .9s;
-    background: conic-gradient(#d9dde3, #b8f3ff, #d9dde3, #ffd2f6, #e8e8e8, #c9ffd5, #d9dde3, #fff2b8, #d9dde3); box-shadow: 0 0 0 .3vmin #ffffff55, 0 1.5vmin 4vmin #000a; }
-  .cd .print { position: absolute; inset: 6%; border-radius: 50%; opacity: .85; -webkit-mask: radial-gradient(circle, transparent 22%, #000 22.5%); mask: radial-gradient(circle, transparent 22%, #000 22.5%); }
-  .cd::after { content: ""; position: absolute; inset: 40%; border-radius: 50%; background: radial-gradient(circle, #000 0 38%, #ffffffaa 40%, #cfd4da 60%); }
-  .shine { position: absolute; inset: 4%; border-radius: 50%; background: linear-gradient(115deg, transparent 35%, #ffffff55 48%, transparent 60%); }
+  .reel .tape { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: #3a291d; transform: translate(-50%, -50%); transition: width 1s, height 1s; }
+  .reel .hub { position: absolute; inset: 30%; border-radius: 50%; background: repeating-conic-gradient(#e9e4f0 0 12deg, transparent 12deg 60deg); box-shadow: 0 0 0 .5vh #e9e4f0 inset; }
+  .cassette .bottom { position: absolute; left: 22%; right: 22%; bottom: 0; height: 17%; background: #1d1a24; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+  .cd { width: 96%; height: 96%; border-radius: 50%; position: relative; --rpm: 1s;
+    background: conic-gradient(#d6dae2, #b9effc, #d6dae2, #f6d0f3, #e6e6ea, #cbf7d6, #d6dae2, #f8eebd, #d6dae2); }
+  .cd .print { position: absolute; inset: 5%; border-radius: 50%; opacity: .9; -webkit-mask: radial-gradient(circle, transparent 22%, #000 22.5%); mask: radial-gradient(circle, transparent 22%, #000 22.5%); }
+  .cd::after { content: ""; position: absolute; inset: 40%; border-radius: 50%; background: radial-gradient(circle, #000 0 38%, #ffffffaa 40%, #cdd2d9 60%); }
+  .shine { position: absolute; inset: 2%; border-radius: 50%; background: linear-gradient(115deg, transparent 38%, #ffffff40 49%, transparent 60%); }
 
-  /* ---------- car ---------- */
-  #car { grid-area: car; position: relative; display: grid; place-items: center; min-height: 0; border-radius: 4vmin;
-    background: radial-gradient(60% 50% at 50% 80%, #a855f733, transparent 70%); }
-  #car img, #car svg { max-width: 100%; max-height: 100%; filter: drop-shadow(0 2vmin 3vmin #000) drop-shadow(0 0 2vmin #a855f755); }
-  #car .road { position: absolute; left: 8%; right: 8%; bottom: 12%; height: .4vmin; background: repeating-linear-gradient(90deg, #a855f7aa 0 6vmin, transparent 6vmin 11vmin); background-size: 11vmin 100%; opacity: .5; }
-  body.moving #car .road { animation: road .4s linear infinite; }
-  @keyframes road { to { background-position: -11vmin 0; } }
+  /* ---------- what's playing ---------- */
+  #song { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  #title { font-weight: 800; font-size: 8.4vh; line-height: 1.02; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #artist { font-size: 4.9vh; color: var(--muted); margin-top: 1vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #era { font-size: 3.7vh; font-weight: 600; color: var(--violet); margin-top: 1.6vh; min-height: 1.3em; }
+  #track { height: .9vh; border-radius: 1vh; background: var(--surface); margin-top: 2.4vh; overflow: hidden; }
+  #track i { display: block; height: 100%; width: 0; background: var(--violet); transition: width 1s linear; }
+  #ctl { display: flex; align-items: center; gap: 4vh; margin-top: 3.4vh; }
+  #ctl button { flex: none; width: 15.5vh; height: 15.5vh; min-width: 64px; min-height: 64px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; transition: transform .12s; }
+  #ctl button:active { transform: scale(.9); }
+  #ctl #pp { width: 20.5vh; height: 20.5vh; min-width: 84px; min-height: 84px; background: var(--violet); color: #000; box-shadow: 0 0 5vh #a855f766; }
+  #ctl svg { width: 42%; height: 42%; fill: currentColor; }
+  #ask { display: none; align-self: flex-start; margin-top: 3vh; padding: 0 5vh; height: 64px; border-radius: 32px; background: var(--violet); color: #000; font-weight: 800; font-size: 20px; }
+  body.ask #artist { white-space: normal; }
+  body.ask #ask { display: block; } body.ask #ctl, body.ask #track { display: none; }
+
+  /* ---------- the dash: speed, car, time ---------- */
+  #dash { flex: none; width: 34%; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+  #apps { display: flex; gap: 2vh; }
+  #apps button { width: 48px; height: 48px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+  #apps svg { width: 55%; height: 55%; }
+  body:not(.app) #apps { visibility: hidden; } /* only the Android app can open other apps */
+  #speed { font: 700 23vh/.85 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; margin-top: 1vh; }
+  body:not(.fix) #speed { visibility: hidden; } /* no GPS fix yet */
+  #speed small { font: 400 3.7vh Barlow, sans-serif; color: var(--muted); margin-left: .6vh; }
+  #car { width: 100%; flex: 1; min-height: 0; display: grid; place-items: end center; position: relative; }
+  #car svg { width: 100%; max-height: 100%; }
   .wheel { transform-box: fill-box; transform-origin: center; }
   body.moving .wheel { animation: spin .5s linear infinite; }
+  .road { stroke-dasharray: 22 18; }
+  body.moving .road { animation: road .45s linear infinite; }
+  @keyframes road { to { stroke-dashoffset: 40; } }
+  #foot { display: flex; align-items: baseline; justify-content: flex-end; gap: 3.4vh; white-space: nowrap; }
+  #clock { font: 300 10.7vh/1 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+  #wx { font-size: 4.9vh; color: var(--ink); }
+  #extra { font-size: 3.7vh; color: var(--muted); margin-top: .8vh; white-space: nowrap; }
+  #extra span + span { margin-left: 2.6vh; }
 
-  /* ---------- cards ---------- */
-  #cards { grid-area: cards; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2vmin; }
-  .card { background: var(--card); border-radius: 3vmin; padding: 1.8vmin 2.4vmin; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-  .card .k { font-size: 2.6vmin; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
-  .card .v { font-size: 7vmin; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .v small { font-size: 3vmin; font-weight: 400; color: var(--dim); margin-left: .5vmin; }
-  #speedCard .v { color: #fff; text-shadow: 0 0 3vmin #a855f7aa; }
-  #needle { display: inline-block; transition: transform .6s; color: var(--acc); }
-  #msg { position: fixed; right: 3vmin; top: 1.5vmin; font-size: 2.4vmin; color: var(--dim); }
+  /* ---------- half screen next to Maps (about 413x357) ---------- */
+  @media (max-aspect-ratio: 7/5) {
+    :root { --disc: 40vh; --tuck: 6vh; --gap: 3.5vh; }
+    body { flex-direction: column; gap: 2vh; padding: var(--gap); }
+    #stage { top: var(--gap); margin-top: 0; }
+    #song { flex: none; }
+    #info { padding-left: calc(var(--disc) - var(--tuck) + 2vh); min-height: var(--disc); display: flex; flex-direction: column; justify-content: center; }
+    #title { font-size: 6.4vh; padding-right: 116px; }
+    #artist { padding-right: 116px; }
+    #artist { font-size: 4.6vh; }
+    #era { font-size: 3.8vh; margin-top: .8vh; }
+    #track { margin-top: 1.6vh; }
+    #ctl { margin-top: 2.6vh; justify-content: center; gap: 6vh; }
+    #ctl button { width: 18vh; height: 18vh; } #ctl #pp { width: 23vh; height: 23vh; }
+    #dash { width: 100%; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: end; column-gap: 3vh; }
+    #apps { position: fixed; top: var(--gap); right: var(--gap); }
+    #car { grid-row: 1 / 3; height: 100%; place-items: end start; }
+    #speed { font-size: 15vh; margin: 0; }
+    #clock { font-size: 8vh; }
+    #wx { font-size: 4.6vh; }
+    #extra { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spin, body.moving .wheel, body.moving .road, #stage.swap { animation: none !important; }
+    .arm, .medium, #track i { transition: none; }
+  }
 </style>
 </head>
-<body class="nologin web">
-  <nav id="apps">
-    <button data-app="maps" aria-label="Google Maps"><svg viewBox="0 0 24 24"><path fill="#34a853" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg></button>
-    <button data-app="spotify" aria-label="Spotify"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1db954"/><path d="M6.5 9.3c3.8-1.1 8-.8 11 1M7.2 12.4c3.1-.9 6.4-.6 9 .9M7.8 15.3c2.5-.6 5-.4 7 .7" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
-  </nav>
+<body>
+  <div id="stage" aria-hidden="true">
+    <div class="medium" id="m-vinyl"><div class="vinyl spin"><div class="label cover"></div></div><div class="arm"></div></div>
+    <div class="medium" id="m-cassette"><div class="cassette">
+      <div class="sticker"><div class="title" id="ct"></div></div>
+      <div class="window"><div class="reel l spin"><div class="tape" id="tl"></div><div class="hub"></div></div><div class="reel r spin"><div class="tape" id="tr"></div><div class="hub"></div></div></div>
+      <div class="bottom"></div></div></div>
+    <div class="medium on" id="m-cd"><div class="cd spin"><div class="print cover"></div></div><div class="shine"></div></div>
+  </div>
 
-  <section id="now">
-    <div id="stage">
-      <div class="medium" id="m-vinyl"><div class="vinyl spin"><div class="label cover"></div></div><div class="arm"></div></div>
-      <div class="medium" id="m-cassette"><div class="cassette">
-        <div class="sticker"><div class="title" id="ct"></div></div>
-        <div class="window"><div class="reel l spin"><div class="tape" id="tl"></div><div class="hub"></div></div><div class="reel r spin"><div class="tape" id="tr"></div><div class="hub"></div></div></div>
-        <div class="bottom"></div></div></div>
-      <div class="medium on" id="m-cd"><div class="cd spin"><div class="print cover"></div></div><div class="shine"></div></div>
-    </div>
+  <main id="song">
     <div id="info">
-      <div id="badge">PANEL CARRO</div>
-      <div id="title">Sin música</div>
-      <div id="artist">Pon algo en Spotify</div>
-      <div id="bar"><i id="prog"></i></div>
-      <div id="ctl">
-        <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-        <button id="pp" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" id="ppi"><path d="M8 5v14l11-7z"/></svg></button>
-        <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
-      </div>
-      <button id="login">Conectar Spotify</button>
+    <div id="title">Sin música</div>
+    <div id="artist">Pon música en Spotify o YouTube Music</div>
+    <div id="era"></div>
+    <div id="track"><i id="prog"></i></div>
     </div>
-  </section>
+    <div id="ctl">
+      <button id="prev" aria-label="Canción anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button id="pp" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="ppi"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="next" aria-label="Canción siguiente"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
+    </div>
+    <button id="ask"></button>
+  </main>
 
-  <section id="car">
-    <div class="road"></div>
-    <!-- placeholder until the real car's picture (car.png) is added -->
-    <svg id="carsvg" viewBox="0 0 400 150" width="400">
-      <path d="M30 105 L40 80 Q50 70 80 66 L130 62 Q160 35 200 32 L260 32 Q290 34 315 60 L355 68 Q375 72 378 92 L380 105 Z" fill="#16161c" stroke="#a855f7" stroke-width="2.5"/>
-      <path d="M145 62 Q170 42 200 40 L250 40 Q275 42 295 62 Z" fill="#0b0b10" stroke="#a855f766" stroke-width="2"/>
-      <rect x="358" y="78" width="16" height="6" rx="3" fill="#fff" opacity=".9"/>
-      <rect x="34" y="84" width="12" height="6" rx="3" fill="#ff3b5c"/>
-      <g class="wheel"><circle cx="105" cy="108" r="24" fill="#0a0a0a" stroke="#555" stroke-width="3"/><path d="M105 88v40M85 108h40M91 94l28 28M119 94l-28 28" stroke="#888" stroke-width="2.5"/></g>
-      <g class="wheel"><circle cx="305" cy="108" r="24" fill="#0a0a0a" stroke="#555" stroke-width="3"/><path d="M305 88v40M285 108h40M291 94l28 28M319 94l-28 28" stroke="#888" stroke-width="2.5"/></g>
-    </svg>
-  </section>
-
-  <section id="cards">
-    <div class="card" id="speedCard"><div class="k">Velocidad</div><div class="v"><span id="speed">--</span><small>km/h</small></div></div>
-    <div class="card"><div class="k">Hora</div><div class="v" id="clock">--:--</div></div>
-    <div class="card"><div class="k">Clima</div><div class="v" id="wx">--</div></div>
-    <div class="card wide"><div class="k">Rumbo</div><div class="v"><span id="needle">➤</span> <span id="dir">--</span></div></div>
-    <div class="card wide"><div class="k">Altitud</div><div class="v"><span id="alt">--</span><small>m</small></div></div>
-    <div class="card wide" id="batCard"><div class="k">Batería</div><div class="v"><span id="bat">--</span><small>%</small></div></div>
-  </section>
-  <div id="msg"></div>
+  <aside id="dash">
+    <nav id="apps">
+      <button data-app="maps" aria-label="Abrir Google Maps al lado"><svg viewBox="0 0 24 24"><path fill="#34a853" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg></button>
+      <button data-app="spotify" aria-label="Abrir Spotify al lado"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1db954"/><path d="M6.5 9.3c3.8-1.1 8-.8 11 1M7.2 12.4c3.1-.9 6.4-.6 9 .9M7.8 15.3c2.5-.6 5-.4 7 .7" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button>
+    </nav>
+    <div id="speed"><span id="kmh">--</span><small>km/h</small></div>
+    <div id="car" aria-hidden="true">
+      <!-- placeholder until the real car's picture is added -->
+      <svg viewBox="0 0 400 150">
+        <line class="road" x1="0" y1="146" x2="400" y2="146" stroke="#a855f7" stroke-opacity=".45" stroke-width="2"/>
+        <path d="M30 105 L40 80 Q50 70 80 66 L130 62 Q160 35 200 32 L260 32 Q290 34 315 60 L355 68 Q375 72 378 92 L380 105 Z" fill="#14111a" stroke="#a855f7" stroke-width="2.5"/>
+        <path d="M145 62 Q170 42 200 40 L250 40 Q275 42 295 62 Z" fill="#000" stroke="#a855f766" stroke-width="2"/>
+        <rect x="358" y="78" width="16" height="6" rx="3" fill="#f3eefb"/>
+        <rect x="34" y="84" width="12" height="6" rx="3" fill="#ff3b5c"/>
+        <g class="wheel"><circle cx="105" cy="108" r="24" fill="#000" stroke="#4a4552" stroke-width="3"/><path d="M105 88v40M85 108h40M91 94l28 28M119 94l-28 28" stroke="#8c859a" stroke-width="2.5"/></g>
+        <g class="wheel"><circle cx="305" cy="108" r="24" fill="#000" stroke="#4a4552" stroke-width="3"/><path d="M305 88v40M285 108h40M291 94l28 28M319 94l-28 28" stroke="#8c859a" stroke-width="2.5"/></g>
+      </svg>
+    </div>
+    <div id="foot"><span id="wx"></span><span id="clock">--:--</span></div>
+    <div id="extra"><span id="dir"></span><span id="alt"></span><span id="bat"></span></div>
+  </aside>
 
 <script>
 const CLIENT_ID = '86e713405adb4c31b96beace09a63ef7'; // public by design with PKCE (no secret)
 const REDIRECT = location.origin + location.pathname;
 const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
 const $ = (id) => document.getElementById(id);
-const say = (t) => { $('msg').textContent = t || ''; };
+const app = window.CarPanel && typeof window.CarPanel.hasMediaAccess === 'function';
+if (app) document.body.classList.add('app');
+document.querySelectorAll('#apps button').forEach((b) => b.onclick = () => app && window.CarPanel.openApp(b.dataset.app));
 
-/* ---------------- Android app bridge (Maps / Spotify side by side) ---------------- */
-if (window.CarPanel) {
-  document.body.classList.remove('web');
-  document.querySelectorAll('#apps button').forEach((b) => b.onclick = () => window.CarPanel.openApp(b.dataset.app));
+/* ---------------- shared now-playing view ---------------- */
+// state: { key, title, artist, art, playing, pos, dur, at, speed, yearHint }
+let np = null, key = '';
+function setAsk(text, onclick) {
+  document.body.classList.toggle('ask', !!text);
+  if (text) { $('ask').textContent = text; $('ask').onclick = onclick; }
+}
+function idle(title, artist) {
+  np = null; key = '';
+  document.body.classList.remove('playing');
+  $('title').textContent = title; $('artist').textContent = artist; $('era').textContent = '';
+}
+function render(s) {
+  np = s;
+  document.body.classList.toggle('playing', s.playing);
+  $('pp').setAttribute('aria-label', s.playing ? 'Pausar' : 'Reproducir');
+  $('ppi').innerHTML = s.playing ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+  progress();
+  if (s.key === key) return;
+  const first = !key;
+  key = s.key;
+  $('title').textContent = s.title; $('ct').textContent = s.title; $('artist').textContent = s.artist;
+  document.querySelectorAll('.cover').forEach((el) => el.style.backgroundImage = s.art ? `url("${s.art}")` : '');
+  if (!first) { $('stage').classList.remove('swap'); void $('stage').offsetWidth; $('stage').classList.add('swap'); }
+  showYear(s);
+}
+function progress() {
+  if (!np || !np.dur) return;
+  const pos = np.pos + (np.playing ? (Date.now() - np.at) * (np.speed || 1) : 0);
+  const p = Math.max(0, Math.min(1, pos / np.dur));
+  $('prog').style.width = (100 * p) + '%';
+  $('tl').style.width = $('tl').style.height = (40 + 55 * (1 - p)) + '%';
+  $('tr').style.width = $('tr').style.height = (40 + 55 * p) + '%';
+}
+setInterval(progress, 1000);
+
+/* ---------------- original year -> vinyl / cassette / CD (cached for no-signal drives) ---------------- */
+const eraOf = (y) => !y ? 'cd' : y <= 1979 ? 'vinyl' : y <= 1999 ? 'cassette' : 'cd';
+const clean = (s) => (s || '').replace(/\s*[-–(\[].*\b(remaster(ed)?|version|mix|edit|mono|stereo|deluxe|live|anniversary|bonus)\b.*$/i, '').trim();
+const norm = (s) => clean(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const years = JSON.parse(localStorage.getItem('years') || '{}');
+let seq = 0;
+function jsonp(url) { // iTunes sends no CORS header
+  return new Promise((ok, fail) => {
+    const cb = 'pbcb' + (++seq), el = document.createElement('script');
+    const done = (v, e) => { delete window[cb]; el.remove(); clearTimeout(timer); e ? fail(e) : ok(v); };
+    const timer = setTimeout(() => done(null, new Error('timeout')), 8000);
+    window[cb] = (v) => done(v); el.onerror = () => done(null, new Error('load'));
+    el.src = url + '&callback=' + cb; document.head.append(el);
+  });
+}
+async function originalYear(title, artist) {
+  const d = await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(artist + ' ' + clean(title)));
+  const a = norm(artist).split(' ')[0], tt = norm(title);
+  const ys = (d.results || []).filter((r) => norm(r.artistName).includes(a) && norm(r.trackName) === tt && r.releaseDate).map((r) => +r.releaseDate.slice(0, 4));
+  return ys.length ? Math.min(...ys) : 0;
+}
+function showYear(s) {
+  const k = norm(s.artist) + '|' + norm(s.title);
+  paintDisc(years[k] || s.yearHint || 0);
+  if (years[k] || !navigator.onLine) return; // known, or retried on a later play with signal
+  originalYear(s.title, (s.artist || '').split(',')[0]).then((y) => {
+    const best = y && s.yearHint ? Math.min(y, s.yearHint) : (y || s.yearHint);
+    if (!best) return;
+    years[k] = best; localStorage.setItem('years', JSON.stringify(years));
+    if (key === s.key) paintDisc(best);
+  }, () => {});
+}
+function paintDisc(y) {
+  const era = eraOf(y);
+  for (const m of ['vinyl', 'cassette', 'cd']) $('m-' + m).classList.toggle('on', m === era);
+  $('era').textContent = y ? { vinyl: 'Vinilo', cassette: 'Cassette', cd: 'CD' }[era] + ' de ' + y : '';
 }
 
-/* ---------------- Spotify auth (PKCE) ---------------- */
+/* ---------------- source 1: this phone's own music (Android app, no internet needed) ---------------- */
+window.onNowPlaying = (j) => {
+  if (!j.access) { idle('Sin acceso a la música', 'Permite que Panel Carro lea la música de este teléfono'); setAsk('Permitir', () => window.CarPanel.openMediaAccess()); return; }
+  setAsk('');
+  if (!j.title) return idle('Sin música', 'Pon música en Spotify o YouTube Music');
+  render({ key: j.artist + '|' + j.title, title: j.title, artist: j.artist || '', art: j.art, playing: !!j.playing,
+    pos: j.pos || 0, dur: j.dur || 0, at: j.at || Date.now(), speed: j.speed || 1, yearHint: j.year > 0 ? j.year : 0 });
+};
+
+/* ---------------- source 2: Spotify Web API (when opened in a browser) ---------------- */
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function login() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
@@ -193,129 +296,77 @@ async function finishLogin() {
   history.replaceState(null, '', REDIRECT);
   const p = JSON.parse(localStorage.getItem('pkce') || '{}');
   localStorage.removeItem('pkce');
-  if (q.get('error') || q.get('state') !== p.state) return say('No se pudo conectar Spotify: ' + (q.get('error') || 'estado inválido'));
+  if (q.get('error') || q.get('state') !== p.state) return;
   await token({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: p.verifier });
 }
-async function accessToken() {
-  let sp = JSON.parse(localStorage.getItem('sp') || 'null');
-  if (!sp) return null;
-  if (Date.now() > sp.exp) sp = await token({ grant_type: 'refresh_token', refresh_token: sp.refresh });
-  return sp.access;
-}
 async function api(path, method = 'GET') {
-  const t = await accessToken();
-  if (!t) { document.body.classList.add('nologin'); return null; }
-  document.body.classList.remove('nologin');
-  const r = await fetch('https://api.spotify.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + t } });
-  if (r.status === 401) { localStorage.removeItem('sp'); document.body.classList.add('nologin'); return null; }
+  let sp = JSON.parse(localStorage.getItem('sp') || 'null');
+  if (!sp) { idle('Spotify sin conectar', 'Conecta tu cuenta para ver lo que suena'); setAsk('Conectar Spotify', login); return null; }
+  if (Date.now() > sp.exp) sp = await token({ grant_type: 'refresh_token', refresh_token: sp.refresh });
+  setAsk('');
+  const r = await fetch('https://api.spotify.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + sp.access } });
+  if (r.status === 401) { localStorage.removeItem('sp'); return api(path, method); }
   return r.status === 200 ? r.json() : null; // 204 = nothing playing
 }
-
-/* ---------------- original year -> disc ---------------- */
-const eraOf = (y) => !y ? 'cd' : y <= 1979 ? 'vinyl' : y <= 1999 ? 'cassette' : 'cd';
-const clean = (s) => (s || '').replace(/\s*[-–(\[].*\b(remaster(ed)?|version|mix|edit|mono|stereo|deluxe|live|anniversary|bonus)\b.*$/i, '').trim();
-const norm = (s) => clean(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-let seq = 0;
-function jsonp(url) { // iTunes sends no CORS header
-  return new Promise((ok, fail) => {
-    const cb = 'pbcb' + (++seq), el = document.createElement('script');
-    const done = (v, e) => { delete window[cb]; el.remove(); clearTimeout(timer); e ? fail(e) : ok(v); };
-    const timer = setTimeout(() => done(null, new Error('timeout')), 8000);
-    window[cb] = (v) => done(v); el.onerror = () => done(null, new Error('load'));
-    el.src = url + '&callback=' + cb; document.head.append(el);
-  });
-}
-async function originalYear(title, artist) {
-  const d = await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent(artist + ' ' + clean(title)));
-  const a = norm(artist).split(' ')[0], tt = norm(title);
-  const ys = (d.results || []).filter((r) => norm(r.artistName).includes(a) && norm(r.trackName) === tt && r.releaseDate).map((r) => +r.releaseDate.slice(0, 4));
-  return ys.length ? Math.min(...ys) : 0;
-}
-const years = new Map();
-function showDisc(item) {
-  const spYear = parseInt((item.album && item.album.release_date) || '', 10) || 0;
-  const k = item.id;
-  if (!years.has(k)) {
-    years.set(k, spYear); // shown at once, refined below (a remaster's Spotify year is the remaster's)
-    originalYear(item.name, item.artists[0].name).then((y) => { if (y) years.set(k, spYear ? Math.min(y, spYear) : y); if (cur === k) paintDisc(years.get(k)); }, () => {});
-  }
-  paintDisc(years.get(k));
-}
-function paintDisc(y) {
-  const era = eraOf(y);
-  for (const m of ['vinyl', 'cassette', 'cd']) $('m-' + m).classList.toggle('on', m === era);
-  $('badge').textContent = (y || '????') + ' · ' + { vinyl: 'VINILO', cassette: 'CASSETTE', cd: 'CD' }[era];
-}
-
-/* ---------------- now playing ---------------- */
-let cur = '', playing = false;
 async function poll() {
   try {
     const p = await api('/me/player?additional_types=track');
+    if (!localStorage.getItem('sp')) return;
     const it = p && p.item;
-    playing = !!(p && p.is_playing);
-    document.body.classList.toggle('playing', playing);
-    $('ppi').innerHTML = playing ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
-    if (!it) { if (!document.body.classList.contains('nologin')) { $('title').textContent = 'Sin música'; $('artist').textContent = 'Pon algo en Spotify'; } return; }
-    const pct = it.duration_ms ? p.progress_ms / it.duration_ms : 0;
-    $('prog').style.width = (100 * pct) + '%';
-    $('tl').style.width = $('tl').style.height = (40 + 55 * (1 - pct)) + '%';
-    $('tr').style.width = $('tr').style.height = (40 + 55 * pct) + '%';
-    if (it.id === cur) return;
-    cur = it.id;
-    $('title').textContent = it.name; $('ct').textContent = it.name;
-    $('artist').textContent = it.artists.map((a) => a.name).join(', ');
-    const img = (it.album.images[0] || {}).url;
-    document.querySelectorAll('.cover').forEach((el) => el.style.backgroundImage = img ? `url("${img}")` : '');
-    showDisc(it);
-    say('');
-  } catch (e) { say(navigator.onLine ? 'Spotify no responde' : 'Sin internet'); }
+    if (!it) return idle('Sin música', 'Pon música en Spotify');
+    render({ key: it.id, title: it.name, artist: it.artists.map((a) => a.name).join(', '), art: (it.album.images[0] || {}).url,
+      playing: !!p.is_playing, pos: p.progress_ms, dur: it.duration_ms, at: Date.now(), speed: 1,
+      yearHint: parseInt(it.album.release_date || '', 10) || 0 });
+  } catch (e) { /* no signal: the last song stays on screen */ }
 }
-async function act(path, method) { await api(path, method); setTimeout(poll, 400); }
-$('pp').onclick = () => act(playing ? '/me/player/pause' : '/me/player/play', 'PUT');
-$('next').onclick = () => act('/me/player/next', 'POST');
-$('prev').onclick = () => act('/me/player/previous', 'POST');
-$('login').onclick = login;
 
-/* ---------------- GPS cards, clock, weather, battery ---------------- */
+/* ---------------- controls ---------------- */
+function control(action) {
+  if (app) { window.CarPanel.media(action); return; }
+  const path = { play: ['/me/player/play', 'PUT'], pause: ['/me/player/pause', 'PUT'], next: ['/me/player/next', 'POST'], prev: ['/me/player/previous', 'POST'] }[action];
+  api(...path).then(() => setTimeout(poll, 400));
+}
+$('pp').onclick = () => control(np && np.playing ? 'pause' : 'play');
+$('next').onclick = () => control('next');
+$('prev').onclick = () => control('prev');
+
+/* ---------------- speed, car, time, weather, heading, altitude, battery ---------------- */
 let fix = null, wxAt = 0;
 const WX = { 0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️', 45: '🌫️', 48: '🌫️', 51: '🌦️', 53: '🌦️', 55: '🌦️', 61: '🌧️', 63: '🌧️', 65: '🌧️', 71: '🌨️', 73: '🌨️', 75: '🌨️', 80: '🌦️', 81: '🌧️', 82: '⛈️', 95: '⛈️', 96: '⛈️', 99: '⛈️' };
-const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+const DIRS = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'];
 async function weather() {
   if (!fix || Date.now() - wxAt < 10 * 60e3) return;
   wxAt = Date.now();
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${fix.latitude.toFixed(2)}&longitude=${fix.longitude.toFixed(2)}&current=temperature_2m,weather_code`);
     const c = (await r.json()).current;
-    $('wx').textContent = (WX[c.weather_code] || '🌡️') + ' ' + Math.round(c.temperature_2m) + '°';
-  } catch (e) { wxAt = 0; }
+    $('wx').textContent = (WX[c.weather_code] || '') + ' ' + Math.round(c.temperature_2m) + '°';
+  } catch (e) { wxAt = 0; $('wx').textContent = ''; } // no signal: just hide it
 }
 function onFix(c) {
-  fix = c;
+  fix = c; document.body.classList.add('fix');
   const kmh = c.speed == null ? null : Math.round(c.speed * 3.6);
-  $('speed').textContent = kmh == null ? '--' : kmh;
+  $('kmh').textContent = kmh == null ? '--' : kmh;
   document.body.classList.toggle('moving', kmh > 3);
-  if (c.altitude != null) $('alt').textContent = Math.round(c.altitude);
-  if (c.heading != null && !isNaN(c.heading) && kmh > 3) {
-    $('needle').style.transform = `rotate(${c.heading - 90}deg)`; // ➤ points east at 0
-    $('dir').textContent = DIRS[Math.round(c.heading / 45) % 8];
-  }
+  if (c.altitude != null) $('alt').textContent = Math.round(c.altitude) + ' m';
+  if (c.heading != null && !isNaN(c.heading) && kmh > 3) $('dir').textContent = 'Hacia el ' + DIRS[Math.round(c.heading / 45) % 8];
   weather();
 }
 if (navigator.geolocation) navigator.geolocation.watchPosition((p) => onFix(p.coords), () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); };
 setInterval(tick, 5000); tick();
 if (navigator.getBattery) navigator.getBattery().then((b) => {
-  const show = () => { $('bat').textContent = Math.round(b.level * 100); $('batCard').querySelector('.k').textContent = 'Batería' + (b.charging ? ' ⚡' : ''); };
+  const show = () => { $('bat').textContent = 'Batería ' + Math.round(b.level * 100) + ' %' + (b.charging ? ' cargando' : ''); };
   b.addEventListener('levelchange', show); b.addEventListener('chargingchange', show); show();
-}); else $('batCard').remove();
+});
 
-/* ---------------- keep the screen on (the Android app does this itself) ---------------- */
+/* ---------------- keep the screen on in a browser (the Android app does it itself) ---------------- */
 async function wake() { try { if (document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', wake); wake();
-
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-finishLogin().catch(() => say('No se pudo conectar Spotify')).then(() => { poll(); setInterval(poll, 3000); });
+
+if (app) window.onNowPlaying(JSON.parse(window.CarPanel.nowPlaying() || '{}'));
+else finishLogin().catch(() => {}).then(() => { poll(); setInterval(poll, 3000); });
 </script>
 </body>
 </html>
