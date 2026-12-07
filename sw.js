@@ -1,6 +1,6 @@
 // Network first, so an update shows at once; the cached copy is used only without signal.
 // APIs (Spotify, iTunes, Open-Meteo) are other origins and always go to the network.
-const CACHE = 'car-panel-v1';
+const CACHE = 'car-panel-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
@@ -11,6 +11,6 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin || e.request.method !== 'GET') return;
   const key = url.pathname.endsWith('/') ? './' : e.request; // ignore ?code=… on the login return
   e.respondWith(caches.open(CACHE).then((c) =>
-    fetch(e.request).then((r) => { if (r.ok) c.put(key, r.clone()); return r; })
+    fetch(e.request, { cache: 'no-cache' }).then((r) => { // revalidate: skip the 10-minute HTTP cache if (r.ok) c.put(key, r.clone()); return r; })
       .catch(() => c.match(key, { ignoreSearch: true }))));
 });
