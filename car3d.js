@@ -29,7 +29,7 @@ let radius = 0;
 function fit() {
   if (!radius) return;
   const v = THREE.MathUtils.degToRad(camera.fov) / 2, h = Math.atan(Math.tan(v) * camera.aspect);
-  camera.position.setLength(radius / Math.sin(Math.min(v, h)) * 0.82);
+  camera.position.setLength(radius / Math.sin(Math.min(v, h)) * 1.02);
 }
 const wheels = []; // [node, sign so every wheel rolls forward]
 let dirty = true, ready = false;
